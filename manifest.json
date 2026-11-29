@@ -1,0 +1,45 @@
+{
+  "id": "/",
+  "name": "⏱️ Suivi d'heures",
+  "short_name": "Suivi h",
+  "description": "Pointage des heures de travail avec total du jour et historique local",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./⏱️-suivi-dheures.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#24283a",
+  "background_color": "#24283a",
+  "launch_handler": { "client_mode": "navigate-existing" },
+  "icons": [
+    {
+      "src": "suivi-dheures-icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "suivi-dheures-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshot-desktop.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Suivi d'heures sur ordinateur"
+    },
+    {
+      "src": "screenshot-mobile.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Suivi d'heures sur mobile"
+    }
+  ]
+}
