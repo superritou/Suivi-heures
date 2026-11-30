@@ -11,7 +11,6 @@
 <title>⏱️ Suivi d'heures</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { height: 100%; }
   body {
     min-height: 100vh;
     min-height: 100dvh;
@@ -25,10 +24,14 @@
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
   h1 { color: #2dd4bf; font-size: 1.6rem; margin-bottom: 6px; text-align: center; }
+  #horloge { margin-bottom: 18px; text-align: center; }
+  #horlogeDate { color: #9ca3af; font-size: 0.95rem; }
+  #horlogeHeure { color: #e5e7eb; font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .soustitre { color: #9ca3af; font-size: 0.9rem; margin-bottom: 18px; text-align: center; }
   main {
     width: 100%;
-    max-width: 420px;
+    max-width: 450px;
+	min-width: 400px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid #3b4257;
     border-radius: 14px;
@@ -48,6 +51,8 @@
   #chrono { font-size: 3rem; font-weight: 700; color: #2dd4bf; line-height: 1.1; font-variant-numeric: tabular-nums; user-select: none; }
   #chrono.actif { color: #fbbf24; }
   #infoPointage { color: #9ca3af; font-size: 0.9rem; margin-top: 6px; min-height: 1.2em; }
+  /* Avertissement pointage oublié */
+  #avertissementLong { display: none; color: #fbbf24; font-size: 0.88rem; text-align: center; }
   /* Bouton pointer */
   #btnPointer {
     background: #0f766e;
@@ -64,7 +69,7 @@
   #btnPointer.actif { background: #b45309; }
   #btnPointer.actif:hover { background: #d97706; }
   #btnPointer:active { transform: scale(0.98); }
-  /* Total du jour */
+  /* Totaux */
   .totalJour {
     background: #1e2230;
     border: 1px solid #3b4257;
@@ -75,48 +80,108 @@
     align-items: center;
   }
   .totalJour .libelle { color: #9ca3af; font-size: 0.9rem; }
-  #totalJour { color: #2dd4bf; font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .totalJour .valeur { color: #2dd4bf; font-weight: 700; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .totalJour .valeur.atteint { color: #fbbf24; }
+  /* Semaine navigable */
+  .entete-semaine { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .entete-semaine button {
+    background: #3b4257; color: #e5e7eb;
+    border: none; border-radius: 8px;
+    padding: 6px 12px; font-size: 0.95rem; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .entete-semaine button:hover { background: #4b5563; }
+  .entete-semaine button:disabled { opacity: 0.4; cursor: default; }
+  #libelleSemaine { color: #9ca3af; font-size: 0.85rem; text-align: center; flex: 1; }
+  /* Objectif */
+  .ligne-objectif { display: flex; align-items: center; gap: 10px; }
+  .ligne-objectif label { color: #9ca3af; font-size: 0.9rem; white-space: nowrap; }
+  .ligne-objectif input {
+    width: 90px;
+    background: #1e2230;
+    border: 1px solid #3b4257;
+    border-radius: 8px;
+    color: #e5e7eb;
+    padding: 8px 10px;
+    font-size: 1rem;
+    text-align: center;
+    outline: none;
+  }
+  .ligne-objectif input:focus { border-color: #14b8a6; }
+  .ligne-objectif .unite { color: #9ca3af; }
+  .progression-cadre { height: 10px; background: #1e2230; border-radius: 5px; overflow: hidden; border: 1px solid #3b4257; }
+  #progressionJour { height: 100%; width: 0%; background: linear-gradient(90deg, #0f766e, #14b8a6, #2dd4bf); transition: width 0.25s ease; border-radius: 5px; }
+  #progressionJour.atteint { background: linear-gradient(90deg, #b45309, #fbbf24); }
+  .pct { color: #9ca3af; font-size: 0.85rem; text-align: right; }
   #erreur { display: none; color: #f43f5e; font-size: 0.9rem; text-align: center; }
-  /* Historique */
+  /* Historique multi-jours */
   #blocHistorique { display: none; }
   #enteteHistorique { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   #enteteHistorique h2 { color: #2dd4bf; font-size: 1.05rem; }
-  #btnToutEffacer {
+  .boutons-entete { display: flex; gap: 8px; }
+  #btnExporter, #btnToutEffacer {
     background: #3b4257; color: #e5e7eb;
     border: none; border-radius: 8px;
     padding: 7px 12px; font-size: 0.82rem; cursor: pointer;
     transition: background 0.15s;
   }
+  #btnExporter:hover { background: #14b8a6; }
   #btnToutEffacer:hover { background: #f43f5e; color: #ffffff; }
-  #listeHistorique {
-    list-style: none;
+  #listeJours {
     max-height: 40dvh;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
   }
-  #listeHistorique li {
+  .jour-bloc {
     background: #1e2230;
     border: 1px solid #3b4257;
     border-radius: 10px;
     padding: 10px 12px;
     display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .jour-entete {
+    display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 10px;
+    border-bottom: 1px solid #3b4257;
+    padding-bottom: 8px;
+  }
+  .jour-date { color: #e5e7eb; font-weight: 600; font-size: 0.92rem; }
+  .jour-droite { display: flex; align-items: center; gap: 10px; }
+  .jour-total { color: #2dd4bf; font-weight: 700; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .btn-supprimer-jour {
+    background: none; border: none; color: #9ca3af;
+    font-size: 0.95rem; cursor: pointer; padding: 2px 4px;
+  }
+  .btn-supprimer-jour:hover { color: #f43f5e; }
+  .liste-seances { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .liste-seances li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
   }
   .seance-infos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .seance-plages { color: #9ca3af; font-size: 0.82rem; }
   .seance-duree { color: #2dd4bf; font-weight: 700; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
-  .btn-supprimer {
+  .seance-boutons { display: flex; align-items: center; gap: 8px; }
+  .btn-modifier, .btn-supprimer {
     background: none; border: none; color: #9ca3af;
-    font-size: 1.05rem; cursor: pointer; flex-shrink: 0;
+    font-size: 1.05rem; cursor: pointer; padding: 2px;
   }
+  .btn-modifier:hover { color: #14b8a6; }
   .btn-supprimer:hover { color: #f43f5e; }
   .historique-vide { color: #6b7280; font-size: 0.88rem; text-align: center; padding: 10px; }
   footer { margin-top: 18px; color: #6b7280; font-size: 0.78rem; text-align: center; }
-  /* Confirm maison */
+  /* Confirm maison (pas de confirm() natif) */
   #confirmOverlay {
     position: fixed; inset: 0;
     background: rgba(0, 0, 0, 0.6);
@@ -126,7 +191,7 @@
     transition: opacity 0.25s;
   }
   #confirmOverlay.visible { opacity: 1; pointer-events: auto; }
-  #confirmBoite {
+  #confirmBoite, #editionBoite {
     background: #1e2230;
     border: 2px solid #0f766e;
     border-radius: 14px;
@@ -136,24 +201,52 @@
     max-width: 420px;
     position: relative;
   }
-  #confirmBoite h3 { color: #2dd4bf; margin-bottom: 10px; padding-right: 30px; }
+  #confirmBoite h3, #editionBoite h3 { color: #2dd4bf; margin-bottom: 10px; padding-right: 30px; }
   #confirmBoite p { color: #9ca3af; margin-bottom: 16px; line-height: 1.4; }
-  #confirmCroix {
+  #confirmCroix, #editionCroix {
     position: absolute; top: 10px; right: 12px;
     background: none; border: none; color: #9ca3af;
     font-size: 1.3rem; cursor: pointer; line-height: 1;
   }
-  #confirmCroix:hover { color: #f43f5e; }
+  #confirmCroix:hover, #editionCroix:hover { color: #f43f5e; }
   .confirm-boutons { display: flex; gap: 10px; justify-content: flex-end; }
-  .confirm-boutons button {
+  .confirm-boutons button, #btnValiderEdition {
     border: none; border-radius: 8px;
     padding: 9px 18px; font-size: 0.95rem; cursor: pointer;
     transition: background 0.15s;
   }
   #confirmNon { background: #3b4257; color: #e5e7eb; }
   #confirmNon:hover { background: #4b5563; }
-  #confirmOui { background: #0f766e; color: #ffffff; font-weight: 600; }
-  #confirmOui:hover { background: #14b8a6; }
+  #confirmOui, #btnValiderEdition { background: #0f766e; color: #ffffff; font-weight: 600; }
+  #confirmOui:hover, #btnValiderEdition:hover { background: #14b8a6; }
+  /* Édition de séance */
+  #editionOverlay {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 110;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  #editionOverlay.visible { opacity: 1; pointer-events: auto; }
+  #editionBoite p { color: #9ca3af; margin-bottom: 14px; font-size: 0.9rem; }
+  .champ-edition { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .champ-edition label { color: #9ca3af; font-size: 0.9rem; width: 90px; }
+  .champ-edition input {
+    flex: 1;
+    background: #1e2230;
+    border: 1px solid #3b4257;
+    border-radius: 8px;
+    color: #e5e7eb;
+    padding: 8px 10px;
+    font-size: 1rem;
+    outline: none;
+  }
+  .champ-edition input:focus { border-color: #14b8a6; }
+  #erreurEdition { display: none; color: #f43f5e; font-size: 0.85rem; margin-bottom: 12px; }
+  .edition-boutons { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+  #btnAnnulerEdition { background: #3b4257; color: #e5e7eb; border: none; border-radius: 8px; padding: 9px 18px; font-size: 0.95rem; cursor: pointer; }
+  #btnAnnulerEdition:hover { background: #4b5563; }
   @media (max-width: 420px) {
     h1 { font-size: 1.3rem; }
     #chrono { font-size: 2.5rem; }
@@ -162,27 +255,53 @@
 </head>
 <body>
 <h1>⏱️ Suivi d'heures</h1>
+<div id="horloge">
+  <div id="horlogeDate">—</div>
+  <div id="horlogeHeure">--:--:--</div>
+</div>
 <p class="soustitre">Pointez vos heures, suivez vos journées</p>
 <main>
   <div class="cadran">
     <div id="chrono">00 h 00 min 00 s</div>
     <div id="infoPointage">Aucun pointage en cours</div>
   </div>
+  <div id="avertissementLong">⚠️ Pointé depuis plus de 12 h : pointage oublié ?</div>
   <button type="button" id="btnPointer">▶ Pointer l'arrivée</button>
   <div class="totalJour">
     <span class="libelle">📅 Total aujourd'hui</span>
-    <span id="totalJour">0 min</span>
+    <span class="valeur" id="totalJour">0 min</span>
   </div>
+  <div class="totalJour" style="display: block;">
+    <div class="entete-semaine">
+      <button type="button" id="btnSemainePrec" title="Semaine précédente">◀</button>
+      <span id="libelleSemaine">Semaine en cours</span>
+      <button type="button" id="btnSemaineSuiv" title="Semaine suivante">▶</button>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <span class="libelle">🗓️ Total de la semaine</span>
+      <span class="valeur" id="totalSemaine">0 min</span>
+    </div>
+  </div>
+  <div class="ligne-objectif">
+    <label for="objectifHeures">🎯 Objectif jour :</label>
+    <input type="number" id="objectifHeures" inputmode="decimal" step="any" min="0" max="12" placeholder="ex. 8" />
+    <span class="unite">h</span>
+  </div>
+  <div class="progression-cadre"><div id="progressionJour"></div></div>
+  <div class="pct" id="pctJour"></div>
   <div id="erreur"></div>
   <div id="blocHistorique">
     <div id="enteteHistorique">
-      <h2>📋 Séances du jour</h2>
-      <button type="button" id="btnToutEffacer">🗑️ Tout effacer</button>
+      <h2>📋 Historique</h2>
+      <div class="boutons-entete">
+        <button type="button" id="btnExporter">⬇️ Excel</button>
+        <button type="button" id="btnToutEffacer">🗑️ Tout effacer</button>
+      </div>
     </div>
-    <ul id="listeHistorique"></ul>
+    <div id="listeJours"></div>
   </div>
 </main>
-<footer>100 % local, les sauvegardes restent sur votre appareil</footer>
+<footer>100 % local, les sauvegardes restent sur votre appareil — Espace = pointer</footer>
 
 <!-- Confirm maison (pas de confirm() natif) -->
 <div id="confirmOverlay">
@@ -197,12 +316,42 @@
   </div>
 </div>
 
+<!-- Édition de séance -->
+<div id="editionOverlay">
+  <div id="editionBoite">
+    <button type="button" id="editionCroix" aria-label="Fermer">✕</button>
+    <h3>✏️ Modifier la séance</h3>
+    <p>Sélectionnez les nouvelles heures. Une fin avant le début est comprise comme le lendemain (séance de nuit).</p>
+    <div class="champ-edition">
+      <label for="editionDebut">Début :</label>
+      <input type="time" id="editionDebut" step="60" />
+    </div>
+    <div class="champ-edition">
+      <label for="editionFin">Fin :</label>
+      <input type="time" id="editionFin" step="60" />
+    </div>
+    <div id="erreurEdition"></div>
+    <div class="edition-boutons">
+      <button type="button" id="btnAnnulerEdition">Annuler</button>
+      <button type="button" id="btnValiderEdition">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
 <script>
 "use strict";
 
-// ----- État -----
+// ----- Constantes -----
 var CLE_ETAT = "suivi_heures_etat";
-var etat = { debutEnCours: null, seances: [] }; // seances du jour : {debut, fin} en ms
+var MAX_SEANCES = 200;              // garde-fou : au-delà, les plus anciennes sont supprimées
+var OBJECTIF_DEFAUT = 8;            // 8 h par jour par défaut (modifiable dans la page)
+var SEUIL_AVERTISSEMENT = 12 * 3600 * 1000; // 12 h de pointage en cours = avertissement
+
+// ----- État -----
+// seances : {debut, fin} en ms, conservées plusieurs jours.
+// objectifHeures : nombre d'heures visées par jour (8 par défaut), null = pas d'objectif.
+var etat = { debutEnCours: null, seances: [], objectifHeures: OBJECTIF_DEFAUT };
+var decalageSemaine = 0; // 0 = semaine en cours, 1 = semaine précédente, etc.
 
 function lireEtat() {
   try {
@@ -216,12 +365,16 @@ function lireEtat() {
           return s && typeof s.debut === "number" && typeof s.fin === "number" && s.fin > s.debut;
         });
       }
+      if (typeof data.objectifHeures === "number" && data.objectifHeures >= 0) { etat.objectifHeures = data.objectifHeures; }
+      else if (data.objectifHeures === null) { etat.objectifHeures = null; }
     }
   } catch (e) { /* localStorage indisponible ou corrompu : on repart à zéro */ }
-  // Nettoyage : on ne garde que les séances du jour
-  var aujourdhui = debutDeJournee(Date.now());
-  etat.seances = etat.seances.filter(function (s) { return s.debut >= aujourdhui; });
-  if (etat.debutEnCours !== null && etat.debutEnCours < aujourdhui) { etat.debutEnCours = null; } // pointage d'un autre jour : ignoré
+  // L'historique est conservé sur plusieurs jours : pas de nettoyage par date.
+  // Le pointage en cours n'est JAMAIS nettoyé : un pointage qui traverse minuit continue
+  // de fonctionner même après fermeture/actualisation de la page.
+  if (etat.seances.length > MAX_SEANCES) {
+    etat.seances = etat.seances.slice(etat.seances.length - MAX_SEANCES);
+  }
 }
 
 function sauverEtat() {
@@ -236,14 +389,51 @@ function debutDeJournee(ms) {
   return d.getTime();
 }
 
+function debutDeSemaine(ms) {
+  var d = new Date(ms);
+  var jour = (d.getDay() + 6) % 7; // lundi = 0
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - jour);
+  return d.getTime();
+}
+
+function lundiAffiché() {
+  return debutDeSemaine(Date.now()) - decalageSemaine * 7 * 86400000;
+}
+
+// Numéro de semaine ISO 8601 (lundi = premier jour, semaine 1 = celle du premier jeudi)
+function numeroSemaine(ms) {
+  var d = new Date(debutDeJournee(ms));
+  d.setDate(d.getDate() + 3); // se place sur le jeudi de la semaine
+  var premierJeudiAnnee = new Date(d.getFullYear(), 0, 4);
+  premierJeudiAnnee.setDate(premierJeudiAnnee.getDate() + 3 - ((premierJeudiAnnee.getDay() + 6) % 7));
+  return 1 + Math.round((d.getTime() - premierJeudiAnnee.getTime()) / (7 * 86400000));
+}
+
 // ----- Références DOM -----
 var affChrono = document.getElementById("chrono");
 var affInfo = document.getElementById("infoPointage");
+var affAvertissement = document.getElementById("avertissementLong");
 var affTotal = document.getElementById("totalJour");
+var affTotalSemaine = document.getElementById("totalSemaine");
+var affLibelleSemaine = document.getElementById("libelleSemaine");
+var champObjectif = document.getElementById("objectifHeures");
+var affProgression = document.getElementById("progressionJour");
+var affPctJour = document.getElementById("pctJour");
 var blocHistorique = document.getElementById("blocHistorique");
-var listeHistorique = document.getElementById("listeHistorique");
+var listeJours = document.getElementById("listeJours");
 var btnPointer = document.getElementById("btnPointer");
 var affErreur = document.getElementById("erreur");
+
+// ----- Horloge date + heure du jour -----
+var affHorlogeDate = document.getElementById("horlogeDate");
+var affHorlogeHeure = document.getElementById("horlogeHeure");
+
+function rendreHorloge() {
+  var maintenant = new Date();
+  affHorlogeDate.textContent = maintenant.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  affHorlogeHeure.textContent = maintenant.toLocaleTimeString("fr-FR");
+}
 
 // ----- Formatage -----
 function formaterDuree(ms) {
@@ -271,7 +461,7 @@ function formaterTotalJour(ms) {
 }
 
 // ----- Rendu -----
-var minuteurAffichage = null;
+var minuteurAffichage = null; // posé ici, rempli par majMinuteur()
 
 function rendreChrono() {
   if (etat.debutEnCours === null) {
@@ -280,66 +470,214 @@ function rendreChrono() {
     affInfo.textContent = "Aucun pointage en cours";
     btnPointer.textContent = "▶ Pointer l'arrivée";
     btnPointer.classList.remove("actif");
+    affAvertissement.style.display = "none";
   } else {
     var ecoule = Date.now() - etat.debutEnCours;
     affChrono.textContent = formaterDuree(ecoule);
     affChrono.classList.add("actif");
-    affInfo.textContent = "Pointé à " + formaterHeure(etat.debutEnCours);
+    var debutJour = debutDeJournee(etat.debutEnCours);
+    var maintenantJour = debutDeJournee(Date.now());
+    var etiquette = "";
+    if (debutJour === maintenantJour) { etiquette = "Pointé à " + formaterHeure(etat.debutEnCours); }
+    else if (debutJour === maintenantJour - 86400000) { etiquette = "Pointé hier à " + formaterHeure(etat.debutEnCours); }
+    else { etiquette = "Pointé le " + new Date(etat.debutEnCours).toLocaleDateString("fr-FR") + " à " + formaterHeure(etat.debutEnCours); }
+    affInfo.textContent = etiquette;
     btnPointer.textContent = "⏹ Pointer la pause / fin";
     btnPointer.classList.add("actif");
+    // Avertissement pointage oublié (plus de 12 h en cours)
+    if (ecoule > SEUIL_AVERTISSEMENT) {
+      affAvertissement.style.display = "block";
+    } else {
+      affAvertissement.style.display = "none";
+    }
   }
 }
 
+// Une séance compte pour le jour où elle se TERMINE (séance de nuit 21 h → 5 h = jour suivant)
 function calculerTotalJour() {
+  var aujourdhui = debutDeJournee(Date.now());
   var total = 0;
-  etat.seances.forEach(function (s) { total += (s.fin - s.debut); });
+  etat.seances.forEach(function (s) {
+    if (debutDeJournee(s.fin) === aujourdhui) { total += (s.fin - s.debut); }
+  });
   if (etat.debutEnCours !== null) { total += (Date.now() - etat.debutEnCours); }
   return total;
 }
 
+function calculerTotalSemaineAffichée() {
+  var lundi = lundiAffiché();
+  var dimanche = lundi + 7 * 86400000;
+  var total = 0;
+  etat.seances.forEach(function (s) {
+    var jourFin = debutDeJournee(s.fin);
+    if (jourFin >= lundi && jourFin < dimanche) { total += (s.fin - s.debut); }
+  });
+  if (etat.debutEnCours !== null && decalageSemaine === 0) { total += (Date.now() - etat.debutEnCours); }
+  return total;
+}
+
+function rendreLibelleSemaine() {
+  var lundi = lundiAffiché();
+  var numero = numeroSemaine(lundi);
+  if (decalageSemaine === 0) {
+    affLibelleSemaine.textContent = "Semaine " + numero + " (en cours)";
+  } else {
+    var dimanche = new Date(lundi + 6 * 86400000);
+    affLibelleSemaine.textContent = "Semaine " + numero + " : du " + new Date(lundi).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " au " + dimanche.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  }
+  document.getElementById("btnSemaineSuiv").disabled = (decalageSemaine === 0);
+}
+
 function rendreTotal() {
   affTotal.textContent = formaterTotalJour(calculerTotalJour());
+  affTotal.classList.toggle("atteint", etat.objectifHeures !== null && calculerTotalJour() >= etat.objectifHeures * 3600000);
+  affTotalSemaine.textContent = formaterTotalJour(calculerTotalSemaineAffichée());
+  rendreLibelleSemaine();
+  rendreObjectif();
+}
+
+function rendreObjectif() {
+  if (etat.objectifHeures === null || etat.objectifHeures <= 0) {
+    affProgression.style.width = "0%";
+    affProgression.classList.remove("atteint");
+    affPctJour.textContent = "";
+    return;
+  }
+  var totalJour = calculerTotalJour();
+  var cible = etat.objectifHeures * 3600000;
+  var pct = Math.min(100, (totalJour / cible) * 100);
+  affProgression.style.width = pct + "%";
+  var atteint = totalJour >= cible;
+  affProgression.classList.toggle("atteint", atteint);
+  affPctJour.textContent = pct.toFixed(0) + " % de l'objectif" + (atteint ? " 🎯 atteint !" : "");
+}
+
+function formaterEtiquetteJour(ms) {
+  var maintenant = debutDeJournee(Date.now());
+  var jour = debutDeJournee(ms);
+  if (jour === maintenant) { return "Aujourd'hui"; }
+  if (jour === maintenant - 86400000) { return "Hier"; }
+  return new Date(ms).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 }
 
 function rendreHistorique() {
-  if (etat.seances.length === 0) {
-    blocHistorique.style.display = "none";
+  listeJours.textContent = "";
+  // Jours de la semaine affichée uniquement
+  var lundi = lundiAffiché();
+  var dimanche = lundi + 7 * 86400000;
+  var seancesSemaine = etat.seances.filter(function (s) {
+    var jourFin = debutDeJournee(s.fin);
+    return jourFin >= lundi && jourFin < dimanche;
+  });
+  if (seancesSemaine.length === 0) {
+    blocHistorique.style.display = "block"; // affiché avec le message vide pour garder les boutons Exporter/Tout effacer
+    var vide = document.createElement("div");
+    vide.className = "historique-vide";
+    vide.textContent = "Aucune séance cette semaine.";
+    listeJours.appendChild(vide);
     return;
   }
   blocHistorique.style.display = "block";
-  listeHistorique.textContent = "";
-  etat.seances.forEach(function (seance, index) {
-    var li = document.createElement("li");
 
-    var infos = document.createElement("div");
-    infos.className = "seance-infos";
-    var plages = document.createElement("span");
-    plages.className = "seance-plages";
-    plages.textContent = formaterHeure(seance.debut) + " → " + formaterHeure(seance.fin);
-    var duree = document.createElement("span");
-    duree.className = "seance-duree";
-    duree.textContent = "⏱ " + formaterDuree(seance.fin - seance.debut);
-    infos.appendChild(plages);
-    infos.appendChild(duree);
+  // Groupement : une séance appartient au jour de sa FIN (cohérent avec les séances de nuit)
+  var groupes = {};
+  seancesSemaine.forEach(function (seance) {
+    var cle = debutDeJournee(seance.fin);
+    if (!groupes[cle]) { groupes[cle] = []; }
+    groupes[cle].push(seance);
+  });
+  var clesJours = Object.keys(groupes).map(Number).sort(function (a, b) { return b - a; });
 
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn-supprimer";
-    btn.title = "Supprimer cette séance";
-    btn.textContent = "✕";
-    btn.addEventListener("click", function () {
-      confirmToast("Supprimer la séance", formaterHeure(seance.debut) + " → " + formaterHeure(seance.fin) + ", durée " + formaterDuree(seance.fin - seance.debut) + " ?").then(function (reponse) {
+  clesJours.forEach(function (cleJour) {
+    var seancesJour = groupes[cleJour];
+
+    var blocJour = document.createElement("div");
+    blocJour.className = "jour-bloc";
+
+    // Entête du jour : étiquette, total du jour, bouton supprimer le jour
+    var entete = document.createElement("div");
+    entete.className = "jour-entete";
+    var etiquette = document.createElement("span");
+    etiquette.className = "jour-date";
+    etiquette.textContent = formaterEtiquetteJour(cleJour);
+    var droite = document.createElement("div");
+    droite.className = "jour-droite";
+    var totalJourBloc = document.createElement("span");
+    totalJourBloc.className = "jour-total";
+    var totalJourMs = 0;
+    seancesJour.forEach(function (s) { totalJourMs += (s.fin - s.debut); });
+    totalJourBloc.textContent = "⏱ " + formaterTotalJour(totalJourMs);
+    var btnJour = document.createElement("button");
+    btnJour.type = "button";
+    btnJour.className = "btn-supprimer-jour";
+    btnJour.title = "Supprimer toute cette journée";
+    btnJour.textContent = "🗑️";
+    btnJour.addEventListener("click", function () {
+      confirmToast("Supprimer la journée", formaterEtiquetteJour(cleJour) + " : supprimer les " + seancesJour.length + " séance" + (seancesJour.length > 1 ? "s" : "") + " ?").then(function (reponse) {
         if (reponse !== true) { return; }
-        etat.seances.splice(index, 1);
+        etat.seances = etat.seances.filter(function (s) { return debutDeJournee(s.fin) !== cleJour; });
         sauverEtat();
         rendreHistorique();
         rendreTotal();
       });
     });
+    droite.appendChild(totalJourBloc);
+    droite.appendChild(btnJour);
+    entete.appendChild(etiquette);
+    entete.appendChild(droite);
 
-    li.appendChild(infos);
-    li.appendChild(btn);
-    listeHistorique.appendChild(li);
+    // Liste des séances du jour
+    var ul = document.createElement("ul");
+    ul.className = "liste-seances";
+    seancesJour.slice().reverse().forEach(function (seance) { // plus récente en tête
+      var li = document.createElement("li");
+      var infos = document.createElement("div");
+      infos.className = "seance-infos";
+      var plages = document.createElement("span");
+      plages.className = "seance-plages";
+      plages.textContent = formaterHeure(seance.debut) + " → " + formaterHeure(seance.fin);
+      var duree = document.createElement("span");
+      duree.className = "seance-duree";
+      duree.textContent = "⏱ " + formaterDuree(seance.fin - seance.debut);
+      infos.appendChild(plages);
+      infos.appendChild(duree);
+
+      var boutons = document.createElement("div");
+      boutons.className = "seance-boutons";
+
+      var btnModifier = document.createElement("button");
+      btnModifier.type = "button";
+      btnModifier.className = "btn-modifier";
+      btnModifier.title = "Modifier cette séance";
+      btnModifier.textContent = "✏️";
+      btnModifier.addEventListener("click", function () { ouvrirEdition(seance); });
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-supprimer";
+      btn.title = "Supprimer cette séance";
+      btn.textContent = "✕";
+      btn.addEventListener("click", function () {
+        confirmToast("Supprimer la séance", formaterHeure(seance.debut) + " → " + formaterHeure(seance.fin) + ", durée " + formaterDuree(seance.fin - seance.debut) + " ?").then(function (reponse) {
+          if (reponse !== true) { return; }
+          var index = etat.seances.indexOf(seance);
+          if (index !== -1) { etat.seances.splice(index, 1); }
+          sauverEtat();
+          rendreHistorique();
+          rendreTotal();
+        });
+      });
+
+      boutons.appendChild(btnModifier);
+      boutons.appendChild(btn);
+      li.appendChild(infos);
+      li.appendChild(boutons);
+      ul.appendChild(li);
+    });
+
+    blocJour.appendChild(entete);
+    blocJour.appendChild(ul);
+    listeJours.appendChild(blocJour);
   });
 }
 
@@ -349,18 +687,16 @@ function rendreTout() {
   rendreHistorique();
 }
 
-// Rafraîchissement chaque seconde pendant un pointage
+// Rafraîchissement chaque seconde : horloge toujours, chrono seulement pendant un pointage
 function majMinuteur() {
-  if (etat.debutEnCours !== null) {
-    if (minuteurAffichage === null) {
-      minuteurAffichage = setInterval(function () {
+  if (minuteurAffichage === null) {
+    minuteurAffichage = setInterval(function () {
+      rendreHorloge();
+      if (etat.debutEnCours !== null) {
         rendreChrono();
         rendreTotal();
-      }, 1000);
-    }
-  } else if (minuteurAffichage !== null) {
-    clearInterval(minuteurAffichage);
-    minuteurAffichage = null;
+      }
+    }, 1000);
   }
 }
 
@@ -385,6 +721,238 @@ btnPointer.addEventListener("click", function () {
   sauverEtat();
   rendreTout();
   majMinuteur();
+});
+
+// ----- Objectif -----
+function afficherErreur(message) {
+  if (message) {
+    affErreur.textContent = message;
+    affErreur.style.display = "block";
+  } else {
+    affErreur.style.display = "none";
+  }
+}
+
+function majObjectif() {
+  var brut = champObjectif.value.trim();
+  if (brut === "") {
+    etat.objectifHeures = null; // champ vidé = pas d'objectif
+    afficherErreur("");
+    sauverEtat();
+    rendreTotal();
+    return;
+  }
+  var valeur = parseFloat(brut.replace(",", "."));
+  if (isNaN(valeur) || valeur < 0 || valeur > 12) {
+    afficherErreur("L'objectif doit être un nombre d'heures entre 0 et 12 (vide = pas d'objectif).");
+    return;
+  }
+  afficherErreur("");
+  etat.objectifHeures = valeur;
+  sauverEtat();
+  rendreTotal();
+}
+
+champObjectif.addEventListener("change", majObjectif);
+champObjectif.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { majObjectif(); champObjectif.blur(); }
+});
+
+// ----- Navigation entre semaines -----
+document.getElementById("btnSemainePrec").addEventListener("click", function () {
+  decalageSemaine += 1;
+  rendreTotal();
+  rendreHistorique();
+});
+document.getElementById("btnSemaineSuiv").addEventListener("click", function () {
+  if (decalageSemaine > 0) { decalageSemaine -= 1; }
+  rendreTotal();
+  rendreHistorique();
+});
+
+// ----- Export Excel (véritable .xlsx, aucune alerte à l'ouverture) -----
+function formaterDureeExport(ms) {
+  var h = Math.floor(ms / 3600000);
+  var m = Math.round((ms % 3600000) / 60000);
+  if (m === 60) { h += 1; m = 0; } // arrondi qui fait passer à l'heure suivante
+  return h + "H" + (m < 10 ? "0" : "") + m + "Min";
+}
+
+function échapperXml(valeur) {
+  return String(valeur).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// CRC32 (requis par le format ZIP qui contient le xlsx)
+var TABLE_CRC = (function () {
+  var t = [];
+  for (var n = 0; n < 256; n++) {
+    var c = n;
+    for (var k = 0; k < 8; k++) {
+      c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(u8) {
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < u8.length; i++) {
+    crc = TABLE_CRC[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+// Construit un ZIP (méthode stockage, sans compression) à partir de fichiers texte.
+// Un .xlsx est un ZIP contenant des XML : c'est le format natif d'Excel, pas d'alerte.
+function construireXlsx(fichiers) { // fichiers : [{nom, texte}]
+  var encodeur = new TextEncoder();
+  var morceaux = [];
+  var centrales = [];
+  var offset = 0;
+  var d = new Date();
+  var heureDos = (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2);
+  var dateDos = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  fichiers.forEach(function (f) {
+    var contenu = encodeur.encode(f.texte);
+    var crc = crc32(contenu);
+    var nomU8 = encodeur.encode(f.nom);
+
+    // Entête locale du fichier dans le ZIP
+    var entete = new Uint8Array(30 + nomU8.length);
+    var dv = new DataView(entete.buffer);
+    dv.setUint32(0, 0x04034b50, true); // signature PK\x03\x04
+    dv.setUint16(4, 20, true);         // version
+    dv.setUint16(6, 0x0800, true);     // noms en UTF-8
+    dv.setUint16(8, 0, true);          // méthode 0 = stockage sans compression
+    dv.setUint16(10, heureDos, true);
+    dv.setUint16(12, dateDos, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, contenu.length, true);
+    dv.setUint32(22, contenu.length, true);
+    dv.setUint16(26, nomU8.length, true);
+    entete.set(nomU8, 30);
+    morceaux.push(entete, contenu);
+
+    // Entrée pour le répertoire central
+    var centrale = new Uint8Array(46 + nomU8.length);
+    var dvc = new DataView(centrale.buffer);
+    dvc.setUint32(0, 0x02014b50, true); // signature PK\x01\x02
+    dvc.setUint16(4, 20, true);
+    dvc.setUint16(6, 20, true);
+    dvc.setUint16(8, 0x0800, true);
+    dvc.setUint16(10, 0, true);        // méthode stockage
+    dvc.setUint16(12, heureDos, true);
+    dvc.setUint16(14, dateDos, true);
+    dvc.setUint32(16, crc, true);
+    dvc.setUint32(20, contenu.length, true);
+    dvc.setUint32(24, contenu.length, true);
+    dvc.setUint16(28, nomU8.length, true);
+    dvc.setUint32(42, offset, true);   // position de l'entête locale
+    centrale.set(nomU8, 46);
+    centrales.push(centrale);
+
+    offset += entete.length + contenu.length;
+  });
+  // Fin du répertoire central
+  var tailleCentrale = 0;
+  centrales.forEach(function (c) { tailleCentrale += c.length; });
+  var fin = new Uint8Array(22);
+  var dvf = new DataView(fin.buffer);
+  dvf.setUint32(0, 0x06054b50, true); // signature PK\x05\x06
+  dvf.setUint16(8, fichiers.length, true);
+  dvf.setUint16(10, fichiers.length, true);
+  dvf.setUint32(12, tailleCentrale, true);
+  dvf.setUint32(16, offset, true);
+  return new Blob(morceaux.concat(centrales, [fin]), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+
+function cellule(reference, style, texte) {
+  return '<c r="' + reference + '" s="' + style + '" t="inlineStr"><is><t>' + échapperXml(texte) + "</t></is></c>";
+}
+
+document.getElementById("btnExporter").addEventListener("click", function () {
+  var colonnes = ["A", "B", "C", "D"];
+  var lignesXml = [];
+  // Ligne 1 : en-têtes (style 1 : gras, teal sur fond sombre, centré, bordures)
+  var entetes = ["Date", "Début", "Fin", "Durée"];
+  var morceauxEntete = [];
+  colonnes.forEach(function (col, i) {
+    morceauxEntete.push(cellule(col + "1", 1, entetes[i]));
+  });
+  lignesXml.push('<row r="1">' + morceauxEntete.join("") + "</row>");
+  // Séances (style 2 : centré, bordures), triées de la plus ancienne à la plus récente
+  etat.seances.slice().sort(function (a, b) { return a.debut - b.debut; }).forEach(function (s, index) {
+    var numeroLigne = index + 2;
+    var valeurs = [
+      new Date(s.fin).toLocaleDateString("fr-FR"),
+      formaterHeure(s.debut),
+      formaterHeure(s.fin),
+      formaterDureeExport(s.fin - s.debut)
+    ];
+    var morceaux = [];
+    colonnes.forEach(function (col, i) {
+      morceaux.push(cellule(col + numeroLigne, 2, valeurs[i]));
+    });
+    lignesXml.push('<row r="' + numeroLigne + '">' + morceaux.join("") + "</row>");
+  });
+  var feuille =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="2" width="10" customWidth="1"/><col min="3" max="3" width="10" customWidth="1"/><col min="4" max="4" width="12" customWidth="1"/></cols>' +
+    "<sheetData>" + lignesXml.join("") + "</sheetData></worksheet>";
+  var styles =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF2DD4BF"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E2230"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF3B4257"/></left><right style="thin"><color rgb="FF3B4257"/></right><top style="thin"><color rgb="FF3B4257"/></top><bottom style="thin"><color rgb="FF3B4257"/></bottom><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="3">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+    "</cellXfs></styleSheet>";
+  var classeur =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<sheets><sheet name="Suivi" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  var relationsClasseur =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    "</Relationships>";
+  var relationsRacine =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+    "</Relationships>";
+  var typesContenu =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    "</Types>";
+  var blob = construireXlsx([
+    { nom: "[Content_Types].xml", texte: typesContenu },
+    { nom: "_rels/.rels", texte: relationsRacine },
+    { nom: "xl/workbook.xml", texte: classeur },
+    { nom: "xl/_rels/workbook.xml.rels", texte: relationsClasseur },
+    { nom: "xl/worksheets/sheet1.xml", texte: feuille },
+    { nom: "xl/styles.xml", texte: styles }
+  ]);
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "suivi-heures-export.xlsx";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 });
 
 // ----- Confirm maison (sans confirm() natif) -----
@@ -413,13 +981,10 @@ document.getElementById("confirmCroix").addEventListener("click", function () { 
 document.getElementById("confirmOverlay").addEventListener("click", function (e) {
   if (e.target === document.getElementById("confirmOverlay")) { fermerConfirm(null); }
 });
-document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape" && confirmResolution !== null) { fermerConfirm(null); }
-});
 
 // Tout effacer
 document.getElementById("btnToutEffacer").addEventListener("click", function () {
-  confirmToast("🗑️ Tout effacer", "Supprimer toutes les séances du jour ? Le pointage en cours n'est pas touché.").then(function (reponse) {
+  confirmToast("🗑️ Tout effacer", "Supprimer toutes les séances enregistrées (tous les jours) ? Le pointage en cours n'est pas touché.").then(function (reponse) {
     if (reponse !== true) { return; }
     etat.seances = [];
     sauverEtat();
@@ -428,8 +993,86 @@ document.getElementById("btnToutEffacer").addEventListener("click", function () 
   });
 });
 
+// ----- Édition de séance -----
+var seanceEnEdition = null;
+var champEditionDebut = document.getElementById("editionDebut");
+var champEditionFin = document.getElementById("editionFin");
+var affErreurEdition = document.getElementById("erreurEdition");
+
+function ouvrirEdition(seance) {
+  seanceEnEdition = seance;
+  champEditionDebut.value = formaterHeure(seance.debut);
+  champEditionFin.value = formaterHeure(seance.fin);
+  affErreurEdition.style.display = "none";
+  document.getElementById("editionOverlay").classList.add("visible");
+}
+
+function fermerEdition() {
+  document.getElementById("editionOverlay").classList.remove("visible");
+  seanceEnEdition = null;
+}
+
+function validerEdition() {
+  if (seanceEnEdition === null) { return; }
+  var vDebut = champEditionDebut.value;
+  var vFin = champEditionFin.value;
+  if (!vDebut || !vFin) {
+    affErreurEdition.textContent = "Indiquez une heure de début et une heure de fin.";
+    affErreurEdition.style.display = "block";
+    return;
+  }
+  // Reconstruit les horodatages : le début garde le jour de son ancien début,
+  // la fin avant le début est comprise comme le lendemain (séance de nuit).
+  var jourDebut = debutDeJournee(seanceEnEdition.debut);
+  var partiesDebut = vDebut.split(":");
+  var partiesFin = vFin.split(":");
+  var nouveauDebut = jourDebut + (parseInt(partiesDebut[0], 10) * 3600 + parseInt(partiesDebut[1], 10) * 60) * 1000;
+  var nouveauFin = jourDebut + (parseInt(partiesFin[0], 10) * 3600 + parseInt(partiesFin[1], 10) * 60) * 1000;
+  if (nouveauFin <= nouveauDebut) { nouveauFin += 86400000; } // fin le lendemain
+  if (nouveauFin - nouveauDebut > 24 * 3600 * 1000) {
+    affErreurEdition.textContent = "La séance durerait plus de 24 h : vérifiez les heures.";
+    affErreurEdition.style.display = "block";
+    return;
+  }
+  seanceEnEdition.debut = nouveauDebut;
+  seanceEnEdition.fin = nouveauFin;
+  sauverEtat();
+  fermerEdition();
+  rendreTout();
+}
+
+document.getElementById("btnValiderEdition").addEventListener("click", validerEdition);
+document.getElementById("btnAnnulerEdition").addEventListener("click", fermerEdition);
+document.getElementById("editionCroix").addEventListener("click", fermerEdition);
+document.getElementById("editionOverlay").addEventListener("click", function (e) {
+  if (e.target === document.getElementById("editionOverlay")) { fermerEdition(); }
+});
+champEditionFin.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { validerEdition(); }
+});
+
+// ----- Raccourcis clavier -----
+// Espace = pointer / arrêter (sauf pendant une saisie ou une boîte ouverte)
+document.addEventListener("keydown", function (e) {
+  if (e.code !== "Space") { return; }
+  var cible = e.target;
+  if (cible && (cible.tagName === "INPUT" || cible.tagName === "TEXTAREA" || cible.tagName === "BUTTON")) { return; }
+  if (confirmResolution !== null || seanceEnEdition !== null) { return; }
+  e.preventDefault();
+  btnPointer.click();
+});
+// Échap : ferme les boîtes ouvertes
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") {
+    if (confirmResolution !== null) { fermerConfirm(null); }
+    if (seanceEnEdition !== null) { fermerEdition(); }
+  }
+});
+
 // ----- Initialisation -----
 lireEtat();
+if (etat.objectifHeures !== null) { champObjectif.value = etat.objectifHeures; }
+rendreHorloge();
 rendreTout();
 majMinuteur();
 </script>

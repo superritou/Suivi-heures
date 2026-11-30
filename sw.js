@@ -3,7 +3,7 @@
 
 var CACHE_ACTIF = "suivi-heures-cache";
 var CACHE_INSTALLATION = "suivi-heures-installation";
-var PAGE_PRINCIPALE = "./⏱️-suivi-dheures.html";
+var PAGE_PRINCIPALE = "./⏱️-suivi-d-heures.html";
 var RACINE = "./";
 
 // Page + manifest + les 2 icônes : tout doit être en cache pour l'hors ligne

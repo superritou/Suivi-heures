@@ -5,7 +5,7 @@
   "description": "Pointage des heures de travail avec total du jour et historique local",
   "lang": "fr",
   "dir": "ltr",
-  "start_url": "./⏱️-suivi-dheures.html",
+  "start_url": "./⏱️-suivi-d-heures.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
